@@ -1,0 +1,40 @@
+{
+  "name": "english-practice",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/domain/domain.test.ts src/data/content.test.ts src/sync/sync.test.ts src/update/update.test.ts"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "3.2.1",
+    "expo": "~58.1.5",
+    "expo-application": "~58.1.2",
+    "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-intent-launcher": "~58.0.3",
+    "expo-keep-awake": "~58.0.4",
+    "expo-notifications": "~58.1.12",
+    "expo-speech": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.1",
+    "react-native": "0.89.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.4",
+    "babel-preset-expo": "~58.0.32",
+    "typescript": "~7.1.2"
+  }
+}

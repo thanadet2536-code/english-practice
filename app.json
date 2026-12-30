@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "English Practice",
+    "slug": "english-practice",
+    "scheme": "englishpractice",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F2942"
+    },
+    "android": {
+      "package": "com.thanadet.englishpractice",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F2942"
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.thanadet.englishpractice",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-audio",
+      "expo-font",
+      "expo-notifications"
+    ],
+    "extra": {
+      "updateManifestUrl": "https://updates.krusabai.com/english-practice/latest.json",
+      "contentPackUrl": "https://updates.krusabai.com/english-practice/content-pack.json"
+    }
+  }
+}

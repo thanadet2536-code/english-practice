@@ -1,0 +1,226 @@
+name: Build & Release Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Release notes (Thai) for latest.json and GitHub Release"
+        required: false
+        type: string
+        default: "เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2"
+      upload_r2:
+        description: "Upload APK + latest.json to Cloudflare R2 (requires release keystore + CLOUDFLARE_API_TOKEN)"
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Accept Android SDK licenses & ensure CMake 3.30.5
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          SDKMANAGER="${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          if [ ! -d "${SDK_DIR}/cmake/3.30.5" ]; then
+            "$SDKMANAGER" "cmake;3.30.5"
+          fi
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run unit tests and TypeScript typecheck
+        run: |
+          npm test
+          npm run typecheck
+
+      - name: Read app version metadata
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          VERSION_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Building English Practice v$VERSION (versionCode $VERSION_CODE)"
+
+      - name: Configure Android signing keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::พบ ENGLISHPRACTICE_UPLOAD_KEYSTORE_B64 แต่ขาด secret รหัสผ่านหรือ alias (ต้องตั้งครบทั้ง ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD, ENGLISHPRACTICE_UPLOAD_KEY_ALIAS, ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD)"
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            if [ ! -s "$RUNNER_TEMP/release.keystore" ]; then
+              echo "::error::ถอดรหัส ENGLISHPRACTICE_UPLOAD_KEYSTORE_B64 ไม่สำเร็จ (ไฟล์ keystore ว่างเปล่า)"
+              exit 1
+            fi
+            echo "ENGLISHPRACTICE_UPLOAD_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "signing_mode=release-keystore" >> "$GITHUB_OUTPUT"
+            echo "Signing mode: release-keystore (loaded from GitHub Secrets into RUNNER_TEMP)."
+          else
+            if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+              echo "::error::ไม่สามารถออกรีลีสจากแท็ก ${GITHUB_REF_NAME} ได้ เนื่องจากยังไม่ได้ตั้งค่า GitHub Secrets: ENGLISHPRACTICE_UPLOAD_KEYSTORE_B64, ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD, ENGLISHPRACTICE_UPLOAD_KEY_ALIAS และ ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD กรุณาสร้าง keystore นอก repo และเพิ่ม secrets ให้ครบก่อนติดแท็ก v* (ดูวิธีใน README.md)"
+              exit 1
+            fi
+            echo "signing_mode=ephemeral-debug-ci-test" >> "$GITHUB_OUTPUT"
+            echo "::warning::ยังไม่ได้ตั้งค่า ENGLISHPRACTICE_UPLOAD_KEYSTORE_B64 — กำลัง build ด้วย ephemeral debug keystore สำหรับทดสอบ CI เท่านั้น ห้ามอัปขึ้น R2 หรือเผยแพร่เป็น GitHub Release จริง (จะข้ามขั้นตอนอัป R2 และ GitHub Release อัตโนมัติ)"
+          fi
+
+      - name: Build Android Release APK
+        env:
+          ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD }}
+          ENGLISHPRACTICE_UPLOAD_KEY_ALIAS: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_ALIAS }}
+          ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+
+      - name: Copy, verify APK signature, and summarize metadata
+        id: verify
+        env:
+          SIGNING_MODE: ${{ steps.signing.outputs.signing_mode }}
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          CODE="${{ steps.meta.outputs.version_code }}"
+          APK_NAME="EnglishPractice-v${VER}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "./${APK_NAME}"
+
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::ไม่พบคำสั่ง apksigner ใน ${ANDROID_HOME}/build-tools"
+            exit 1
+          fi
+          "$APKSIGNER" verify --print-certs "./${APK_NAME}"
+
+          SIZE_BYTES=$(stat -c%s "./${APK_NAME}")
+          SHA256=$(sha256sum "./${APK_NAME}" | awk '{print $1}')
+
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=${SIZE_BYTES}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+          echo "APK_NAME=${APK_NAME}"
+          echo "SIZE_BYTES=${SIZE_BYTES}"
+          echo "SHA256=${SHA256}"
+          echo "SIGNING_MODE=${SIGNING_MODE}"
+
+          {
+            echo "## English Practice Android Build Summary"
+            echo ""
+            echo "| รายการ | ค่า |"
+            echo "| --- | --- |"
+            echo "| Version | \`v${VER}\` (versionCode \`${CODE}\`) |"
+            echo "| APK File | \`${APK_NAME}\` |"
+            echo "| SIZE_BYTES | \`${SIZE_BYTES}\` |"
+            echo "| SHA256 | \`${SHA256}\` |"
+            echo "| SIGNING_MODE | \`${SIGNING_MODE}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare latest.json manifest (and optional R2 upload)
+        env:
+          RELEASE_NOTES: ${{ inputs.notes || 'เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          UPLOAD_R2: ${{ inputs.upload_r2 }}
+          SIGNING_MODE: ${{ steps.signing.outputs.signing_mode }}
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          CODE="${{ steps.meta.outputs.version_code }}"
+          APK_NAME="EnglishPractice-v${VER}.apk"
+
+          if [ "$SIGNING_MODE" = "release-keystore" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && [ "$UPLOAD_R2" = "true" ]; then
+            node scripts/release-r2.mjs \
+              --apk "./${APK_NAME}" \
+              --version "$VER" \
+              --version-code "$CODE" \
+              --notes "$RELEASE_NOTES" \
+              --upload
+          else
+            node scripts/release-r2.mjs \
+              --apk "./${APK_NAME}" \
+              --version "$VER" \
+              --version-code "$CODE" \
+              --notes "$RELEASE_NOTES"
+            if [ "$SIGNING_MODE" != "release-keystore" ]; then
+              echo "Skipped R2 upload: signing_mode=${SIGNING_MODE} (must be release-keystore)."
+            elif [ "$UPLOAD_R2" != "true" ]; then
+              echo "Skipped R2 upload: upload_r2 input is not true (dry-run manifest generated)."
+            else
+              echo "Skipped R2 upload: CLOUDFLARE_API_TOKEN secret is not configured."
+            fi
+          fi
+
+      - name: Upload APK & manifest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnglishPractice-v${{ steps.meta.outputs.version }}-apk
+          path: |
+            EnglishPractice-v${{ steps.meta.outputs.version }}.apk
+            dist-release/latest.json
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: steps.signing.outputs.signing_mode == 'release-keystore'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.notes || 'เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2' }}
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          TAG="v${VER}"
+          APK_NAME="EnglishPractice-v${VER}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "./${APK_NAME}" "dist-release/latest.json" --clobber
+          else
+            gh release create "$TAG" "./${APK_NAME}" "dist-release/latest.json" \
+              --target "$GITHUB_SHA" \
+              --title "English Practice ${TAG}" \
+              --notes "$RELEASE_NOTES"
+          fi
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"

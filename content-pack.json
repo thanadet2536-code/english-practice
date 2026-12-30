@@ -1,1 +1,147 @@
-{"coachMessage":"เริ่มจากทำชุด Diagnostic แบบจับเวลาจริงก่อน แล้วส่งผลคะแนน พาร์ตที่ตึงมือ เป้าหมายคะแนน และเวลาว่างจริงต่อวันกลับมาให้ Muse ทางแชท จะปรับแผน 8 สัปดาห์ให้เข้ากับตัวคุณทันที","dailyTasks":[{"id":"diagnostic-001","minutes":60,"reviewMinutes":60,"title":"ทำชุด Diagnostic จับเวลาจริง","type":"diagnostic"}],"ironRules":["ตรวจ 1 ต่อ 1: ทำข้อสอบ 1 ชั่วโมง ต้องตรวจละเอียดอย่างน้อย 1 ชั่วโมง","จับเวลาทุกบล็อก โดยเฉพาะ Reading ห้ามซ้อมแบบไม่จับเวลา","ทวนจุดผิดซ้ำ Day 3 / Day 7 / Day 14 จนกว่าจะปิดจุดผิดได้"],"packVersion":1,"questions":[],"schemaVersion":1,"updatedAt":"2026-12-30T17:47:00+07:00","vocabulary":[],"weeklyPlan":[{"focus":"วัดระดับและตั้งฐาน","tasks":["ทำ TOEIC Deep Diagnostic Test แบบจับเวลาจริง","ตรวจละเอียดทุกข้อที่ผิดหรือเดา ใช้เวลาตรวจไม่น้อยกว่าเวลาทำ","ส่งผลกลับให้ Muse พร้อมเป้าหมายคะแนนและเวลาว่างจริงต่อวัน"],"week":1}]}
+{
+  "schemaVersion": 1,
+  "packVersion": 1,
+  "updatedAt": "2026-12-30T18:45:00+07:00",
+  "coachMessage": "เริ่มจากทำชุด Diagnostic แบบจับเวลาจริงก่อน แล้วส่งผลคะแนน พาร์ตที่ตึงมือ เป้าหมายคะแนน และเวลาว่างจริงต่อวันกลับมาให้ Muse ทางแชท จะปรับแผน 8 สัปดาห์ให้เข้ากับตัวคุณทันที",
+  "ironRules": [
+    "ตรวจ 1 ต่อ 1: ทำข้อสอบ 1 ชั่วโมง ต้องตรวจละเอียดอย่างน้อย 1 ชั่วโมง",
+    "จับเวลาทุกบล็อก โดยเฉพาะ Reading ห้ามซ้อมแบบไม่จับเวลา",
+    "ทวนจุดผิดซ้ำ Day 3 / Day 7 / Day 14 จนกว่าจะปิดจุดผิดได้"
+  ],
+  "weeklyPlan": [
+    {
+      "week": 1,
+      "focus": "วัดระดับและตั้งฐาน",
+      "tasks": [
+        "ทำ TOEIC Deep Diagnostic Test แบบจับเวลาจริง",
+        "ตรวจละเอียดทุกข้อที่ผิดหรือเดา ใช้เวลาตรวจไม่น้อยกว่าเวลาทำ",
+        "ส่งผลกลับให้ Muse พร้อมเป้าหมายคะแนนและเวลาว่างจริงต่อวัน"
+      ]
+    }
+  ],
+  "dailyTasks": [
+    {
+      "id": "diagnostic-001",
+      "title": "ทำชุด Diagnostic จับเวลาจริง",
+      "type": "diagnostic",
+      "minutes": 25,
+      "reviewMinutes": 25
+    },
+    {
+      "id": "vocab-001",
+      "title": "ทบทวนคำศัพท์แกนหลักประจำวัน",
+      "type": "vocab",
+      "minutes": 10,
+      "reviewMinutes": 10
+    },
+    {
+      "id": "speaking-001",
+      "title": "ซ้อมพูด Shadowing และ Roleplay 1 บท",
+      "type": "speaking",
+      "minutes": 10,
+      "reviewMinutes": 5
+    }
+  ],
+  "vocabulary": [
+    {
+      "id": "pack-vocab-01",
+      "word": "streamline",
+      "partOfSpeech": "v.",
+      "meaningTh": "ปรับขั้นตอนให้กระชับและคล่องตัวขึ้น",
+      "example": "The new digital form will streamline how staff request travel advances.",
+      "exampleTh": "แบบฟอร์มดิจิทัลใหม่จะช่วยให้ขั้นตอนการขอเบิกเงินทดรองเดินทางของพนักงานคล่องตัวขึ้น",
+      "toeicTipTh": "ออกบ่อยในบทความเรื่องการปรับระบบงาน: streamline operations / workflow / approval"
+    },
+    {
+      "id": "pack-vocab-02",
+      "word": "expedite",
+      "partOfSpeech": "v.",
+      "meaningTh": "เร่งรัดให้ดำเนินการเร็วขึ้น",
+      "example": "We paid an express fee to expedite delivery of the replacement circuit boards.",
+      "exampleTh": "เราจ่ายค่าธรรมเนียมพิเศษเพื่อเร่งการจัดส่งแผงวงจรอะไหล่ให้เร็วขึ้น",
+      "toeicTipTh": "มักใช้คู่กับ an order / delivery / the process และมีรูป Adj คือ expedited shipping"
+    },
+    {
+      "id": "pack-vocab-03",
+      "word": "discrepancy",
+      "partOfSpeech": "n.",
+      "meaningTh": "ความคลาดเคลื่อน, ความไม่ตรงกันของข้อมูลหรือตัวเลข",
+      "example": "Auditors noticed a small discrepancy between the warehouse count and the invoice.",
+      "exampleTh": "ผู้ตรวจสอบพบความคลาดเคลื่อนเล็กน้อยระหว่างจำนวนนับในคลังกับใบแจ้งหนี้",
+      "toeicTipTh": "จำคู่คำ discrepancy between A and B — เจอบ่อยในอีเมลฝ่ายบัญชีและโลจิสติกส์"
+    }
+  ],
+  "questions": [
+    {
+      "id": "pack-q-01",
+      "part": "part5",
+      "prompt": "To avoid billing delays, vendors should attach a signed delivery receipt _____ every electronic invoice.",
+      "choices": ["to", "at", "between", "among"],
+      "answerIndex": 0,
+      "explanationTh": "กริยา attach ใช้คู่กับบุพบท to ในโครงสร้าง attach A to B แปลว่าแนบ A ไปกับ B",
+      "ruleToRememberTh": "attach [document A] to [document B / e-mail] ใช้บุพบท to เสมอ",
+      "eliminationHintTh": "จำคู่กริยา+บุพบท attach ... to จึงตัด at, between และ among ได้ทันที",
+      "suggestedReason": "grammar",
+      "isDiagnostic": false
+    },
+    {
+      "id": "pack-q-02",
+      "part": "listening",
+      "audioScript": "Have you had a chance to review the updated booth layout for the Bangkok trade show?",
+      "prompt": "ฟังคำถามแล้วเลือกคำตอบที่เหมาะสมที่สุด",
+      "choices": [
+        "Yes, it looks much more spacious than last year's design.",
+        "The trade show will be held at the riverfront convention hall.",
+        "About twelve boxes of printed catalogs.",
+        "No, I usually take the skytrain to work."
+      ],
+      "answerIndex": 0,
+      "explanationTh": "คำถามขึ้นต้นด้วย Have you...? เป็นคำถาม Yes/No ถามว่าได้ดูแบบบูธใหม่หรือยัง คำตอบที่ตรงประเด็นคือตอบรับพร้อมให้ความเห็นเกี่ยวกับแบบบูธ ('Yes, it looks much more spacious...')",
+      "ruleToRememberTh": "คำถาม Have you had a chance to...? = คุณได้มีโอกาสทำ...หรือยัง มักตอบ Yes/No พร้อมรายละเอียดต่อท้าย",
+      "eliminationHintTh": "ตัดตัวเลือกที่บอกสถานที่จัดงาน จำนวนกล่องแค็ตตาล็อก และเรื่องการนั่งรถไฟฟ้า เพราะไม่ตอบคำถามเรื่องการตรวจแบบบูธ",
+      "suggestedReason": "careless",
+      "isDiagnostic": false
+    }
+  ],
+  "speakingScenarios": [
+    {
+      "id": "pack-scenario-01",
+      "titleTh": "แจ้งปัญหาเทคนิคกับฝ่ายไอที (Reporting an IT Issue)",
+      "contextTh":
+        "แล็ปท็อปที่ทำงานของคุณเชื่อมต่อเครือข่าย VPN ไม่ได้ก่อนการประชุมกับลูกค้า คุณโทรหาฝ่าย IT Helpdesk เพื่อขอความช่วยเหลือเร่งด่วน",
+      "category": "work",
+      "turns": [
+        {
+          "id": "pack-turn-it-1",
+          "coachEn": "IT Helpdesk, this is Somchai speaking. What technical issue are you running into today?",
+          "coachTh": "ฝ่าย IT Helpdesk สมชายรับสายครับ วันนี้พบปัญหาเทคนิคเรื่องอะไรครับ?",
+          "hintTh": "แจ้งอาการปัญหาให้ชัด (cannot connect to VPN) และบอกว่าเห็นข้อความ error อะไร",
+          "sampleAnswerEn": "Hi Somchai, I cannot connect to the company VPN on my laptop, and it keeps showing an authentication error.",
+          "sampleAnswerTh": "สวัสดีครับคุณสมชาย ผมเชื่อมต่อ VPN บริษัทบนแล็ปท็อปไม่ได้ และมันขึ้นข้อความยืนยันตัวตนผิดพลาดตลอดครับ",
+          "keyPhrases": ["connect", "VPN", "error"],
+          "timeLimitSec": 25
+        },
+        {
+          "id": "pack-turn-it-2",
+          "coachEn": "I can reset your token remotely. Have you restarted your laptop yet, and how urgent is this?",
+          "coachTh": "ผมสามารถรีเซ็ตโทเค็นให้จากระยะไกลได้ครับ คุณลองรีสตาร์ตเครื่องหรือยัง และด่วนแค่ไหนครับ?",
+          "hintTh": "ตอบว่ารีสตาร์ตแล้ว และบอกความเร่งด่วนเพราะมีประชุมลูกค้าเร็ว ๆ นี้",
+          "sampleAnswerEn": "Yes, I already restarted my laptop once. It is quite urgent because I have a client meeting in thirty minutes.",
+          "sampleAnswerTh": "ใช่ครับ ผมลองรีสตาร์ตเครื่องไปรอบหนึ่งแล้ว ค่อนข้างด่วนครับเพราะผมมีประชุมกับลูกค้าในอีก 30 นาที",
+          "keyPhrases": ["restarted", "urgent", "client meeting"],
+          "timeLimitSec": 25
+        },
+        {
+          "id": "pack-turn-it-3",
+          "coachEn": "I just reset your security token. Could you try signing in again now and let me know if it works?",
+          "coachTh": "ผมเพิ่งรีเซ็ตโทเค็นความปลอดภัยให้แล้วครับ ลองล็อกอินใหม่อีกครั้งแล้วบอกผมหน่อยว่าใช้งานได้ไหม?",
+          "hintTh": "ยืนยันว่าเชื่อมต่อได้แล้วและขอบคุณที่ช่วยแก้ไขให้อย่างรวดเร็ว",
+          "sampleAnswerEn": "It connected right away! Thank you so much for resolving this so quickly before my call.",
+          "sampleAnswerTh": "เชื่อมต่อได้ทันทีเลยครับ! ขอบคุณมากที่ช่วยแก้ไขให้อย่างรวดเร็วทันก่อนประชุมครับ",
+          "keyPhrases": ["connected", "thank you", "quickly"],
+          "timeLimitSec": 20
+        }
+      ]
+    }
+  ]
+}
