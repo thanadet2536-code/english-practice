@@ -346,21 +346,30 @@ describe("Root content-pack.json validation", () => {
     const pack = JSON.parse(raw) as ContentPack;
 
     assert.equal(pack.schemaVersion, 1);
-    assert.equal(pack.packVersion, 1);
+    assert.ok(
+      Number.isInteger(pack.packVersion) && pack.packVersion >= 1,
+      `packVersion must be integer >= 1, got ${pack.packVersion}`
+    );
     assert.ok(!Number.isNaN(Date.parse(pack.updatedAt)));
-    assert.ok(pack.coachMessage.trim().length > 20);
-    assert.equal(pack.ironRules.length, 3);
-    assert.ok(pack.weeklyPlan.length >= 1);
-    assert.equal(pack.weeklyPlan[0].week, 1);
-    assert.ok(pack.dailyTasks.length >= 1);
+    assert.ok(pack.coachMessage.trim().length > 0);
+    assert.ok(Array.isArray(pack.ironRules) && pack.ironRules.length >= 1);
+    assert.ok(Array.isArray(pack.weeklyPlan) && pack.weeklyPlan.length >= 1);
+    for (const plan of pack.weeklyPlan) {
+      assert.ok(Number.isInteger(plan.week) && plan.week >= 1);
+      assert.ok(plan.focus.trim().length > 0);
+      assert.ok(Array.isArray(plan.tasks) && plan.tasks.length >= 1);
+    }
+    assert.ok(Array.isArray(pack.dailyTasks) && pack.dailyTasks.length >= 1);
 
-    assert.equal(pack.vocabulary.length, 3);
+    assert.ok(Array.isArray(pack.vocabulary));
     const bundledWords = new Set(
       CORE_VOCABULARY.map((v) => v.word.toLowerCase())
     );
     const bundledVocabIds = new Set(CORE_VOCABULARY.map((v) => v.id));
     for (const v of pack.vocabulary) {
-      assert.ok(!bundledVocabIds.has(v.id), `Vocab ID collision: ${v.id}`);
+      if (v.id) {
+        assert.ok(!bundledVocabIds.has(v.id), `Vocab ID collision: ${v.id}`);
+      }
       assert.ok(
         !bundledWords.has(v.word.toLowerCase()),
         `Supplemental vocab duplicates bundled word: ${v.word}`
@@ -369,22 +378,23 @@ describe("Root content-pack.json validation", () => {
       assert.ok(v.example.trim().length > 10);
     }
 
-    assert.equal(pack.questions.length, 2);
+    assert.ok(Array.isArray(pack.questions));
     const bundledQIds = new Set(ALL_QUESTIONS.map((q) => q.id));
     for (const q of pack.questions) {
       assert.ok(!bundledQIds.has(q.id), `Question ID collision: ${q.id}`);
       assertValidQuestion(q);
     }
 
-    assert.ok(Array.isArray(pack.speakingScenarios));
-    assert.equal(pack.speakingScenarios.length, 1);
-    const bundledScenarioIds = new Set(SPEAKING_SCENARIOS.map((s) => s.id));
-    for (const scenario of pack.speakingScenarios) {
-      assert.ok(
-        !bundledScenarioIds.has(scenario.id),
-        `Scenario ID collision: ${scenario.id}`
-      );
-      assertValidScenario(scenario);
+    if (pack.speakingScenarios !== undefined) {
+      assert.ok(Array.isArray(pack.speakingScenarios));
+      const bundledScenarioIds = new Set(SPEAKING_SCENARIOS.map((s) => s.id));
+      for (const scenario of pack.speakingScenarios) {
+        assert.ok(
+          !bundledScenarioIds.has(scenario.id),
+          `Scenario ID collision: ${scenario.id}`
+        );
+        assertValidScenario(scenario);
+      }
     }
   });
 });

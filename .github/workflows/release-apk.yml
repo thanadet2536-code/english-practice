@@ -9,11 +9,13 @@ on:
         type: string
         default: "เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2"
       upload_r2:
-        description: "Upload APK + latest.json to Cloudflare R2 (requires release keystore + CLOUDFLARE_API_TOKEN)"
+        description: "Upload APK + content-pack.json + latest.json to Cloudflare R2 (requires release keystore + CLOUDFLARE_API_TOKEN)"
         required: false
         type: boolean
-        default: false
+        default: true
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -21,7 +23,57 @@ permissions:
   contents: write
 
 jobs:
+  check-trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_build: ${{ steps.decide.outputs.should_build }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: Checkout repository (last 2 commits)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Decide whether to build release APK
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_VAL: ${{ github.ref }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "reason=manual-workflow-dispatch" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$GITHUB_REF_VAL" == refs/tags/v* ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "reason=version-tag-push" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            CHANGED=$(git diff --name-only HEAD~1 HEAD)
+            if echo "$CHANGED" | grep -qx "app.json"; then
+              CUR_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+              PREV_JSON=$(git show HEAD~1:app.json 2>/dev/null || echo "{}")
+              PREV_CODE=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d?.expo?.android?.versionCode ?? 0);" "$PREV_JSON")
+              if [ "$CUR_CODE" -gt "$PREV_CODE" ]; then
+                echo "should_build=true" >> "$GITHUB_OUTPUT"
+                echo "reason=app-json-versionCode-bumped-${PREV_CODE}-to-${CUR_CODE}" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+          fi
+
+          echo "should_build=false" >> "$GITHUB_OUTPUT"
+          echo "reason=no-versionCode-bump-on-main" >> "$GITHUB_OUTPUT"
+          echo "Skipping APK build: app.json versionCode was not increased on this push."
+
   build-android-apk:
+    needs: check-trigger
+    if: needs.check-trigger.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -77,7 +129,7 @@ jobs:
           VERSION_CODE=$(node -p "require('./app.json').expo.android.versionCode")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Building English Practice v$VERSION (versionCode $VERSION_CODE)"
+          echo "Building English Practice v$VERSION (versionCode $VERSION_CODE) [trigger: ${{ needs.check-trigger.outputs.reason }}]"
 
       - name: Configure Android signing keystore
         id: signing
@@ -114,7 +166,17 @@ jobs:
           ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_STORE_PASSWORD }}
           ENGLISHPRACTICE_UPLOAD_KEY_ALIAS: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_ALIAS }}
           ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD: ${{ secrets.ENGLISHPRACTICE_UPLOAD_KEY_PASSWORD }}
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "android/app/build.gradle";
+            let text = fs.readFileSync(path, "utf8");
+            text = text.replace(/versionCode\s+\d+/, `versionCode ${process.env.APP_VERSION_CODE}`);
+            text = text.replace(/versionName\s+"[^"]+"/, `versionName "${process.env.APP_VERSION_NAME}"`);
+            fs.writeFileSync(path, text);
+          '
           chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
@@ -154,6 +216,7 @@ jobs:
             echo "| รายการ | ค่า |"
             echo "| --- | --- |"
             echo "| Version | \`v${VER}\` (versionCode \`${CODE}\`) |"
+            echo "| Trigger | \`${{ needs.check-trigger.outputs.reason }}\` |"
             echo "| APK File | \`${APK_NAME}\` |"
             echo "| SIZE_BYTES | \`${SIZE_BYTES}\` |"
             echo "| SHA256 | \`${SHA256}\` |"
@@ -162,22 +225,29 @@ jobs:
 
       - name: Prepare latest.json manifest (and optional R2 upload)
         env:
-          RELEASE_NOTES: ${{ inputs.notes || 'เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2' }}
+          RELEASE_NOTES: ${{ inputs.notes || 'อัปเดต English Practice ผ่านระบบคลาวด์ (GitHub Actions)' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          UPLOAD_R2: ${{ inputs.upload_r2 }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_UPLOAD_R2: ${{ inputs.upload_r2 }}
           SIGNING_MODE: ${{ steps.signing.outputs.signing_mode }}
         run: |
           VER="${{ steps.meta.outputs.version }}"
           CODE="${{ steps.meta.outputs.version_code }}"
           APK_NAME="EnglishPractice-v${VER}.apk"
 
-          if [ "$SIGNING_MODE" = "release-keystore" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && [ "$UPLOAD_R2" = "true" ]; then
+          WANT_UPLOAD_R2="true"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_UPLOAD_R2" = "false" ]; then
+            WANT_UPLOAD_R2="false"
+          fi
+
+          if [ "$SIGNING_MODE" = "release-keystore" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && [ "$WANT_UPLOAD_R2" = "true" ]; then
             node scripts/release-r2.mjs \
               --apk "./${APK_NAME}" \
               --version "$VER" \
               --version-code "$CODE" \
               --notes "$RELEASE_NOTES" \
+              --content-pack ./content-pack.json \
               --upload
           else
             node scripts/release-r2.mjs \
@@ -187,8 +257,8 @@ jobs:
               --notes "$RELEASE_NOTES"
             if [ "$SIGNING_MODE" != "release-keystore" ]; then
               echo "Skipped R2 upload: signing_mode=${SIGNING_MODE} (must be release-keystore)."
-            elif [ "$UPLOAD_R2" != "true" ]; then
-              echo "Skipped R2 upload: upload_r2 input is not true (dry-run manifest generated)."
+            elif [ "$WANT_UPLOAD_R2" != "true" ]; then
+              echo "Skipped R2 upload: upload_r2 input is false (dry-run manifest generated)."
             else
               echo "Skipped R2 upload: CLOUDFLARE_API_TOKEN secret is not configured."
             fi
@@ -207,7 +277,7 @@ jobs:
         if: steps.signing.outputs.signing_mode == 'release-keystore'
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_NOTES: ${{ inputs.notes || 'เปิดตัว English Practice v0.1.0 สำหรับฝึกภาษาอังกฤษตามแผน TOEIC เข้ม 8 สัปดาห์ พร้อมกฎเหล็ก 3 ข้อ ซิงก์สองทางกับ Muse และระบบอัปเดตผ่าน R2' }}
+          RELEASE_NOTES: ${{ inputs.notes || 'อัปเดต English Practice ผ่านระบบคลาวด์ (GitHub Actions)' }}
         run: |
           VER="${{ steps.meta.outputs.version }}"
           TAG="v${VER}"

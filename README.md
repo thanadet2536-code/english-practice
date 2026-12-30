@@ -24,9 +24,9 @@ repo กลางสำหรับให้ AI วางแผน ติดต�
 - `assets/` — ฟอนต์ภาษาไทย เสียงเตือน และไอคอน/ภาพเปิดแอป (`icon.png`, `adaptive-icon.png`, `splash-icon.png`)
 - `android/` — โปรเจกต์ Android Gradle (`com.thanadet.englishpractice`, ไม่มีไฟล์ keystore ใน repo)
 - `scripts/` — สคริปต์สร้างไอคอน (`gen-icons.mjs`) และปล่อยอัปเดตขึ้น R2 (`release-r2.mjs`)
-- `.github/workflows/` — GitHub Actions workflow (`release-apk.yml`) สำหรับ build/เซ็น/ปล่อย APK
+- `.github/workflows/` — GitHub Actions workflows (`release-apk.yml` สำหรับ build/เซ็น/ปล่อย APK และ `sync-content-pack.yml` สำหรับตรวจและซิงก์ `content-pack.json` ขึ้น R2 จากคลาวด์)
 - `content-pack.json` — แผน ข้อความโค้ช โจทย์ และคำศัพท์ชุดตั้งต้นสำหรับอัปขึ้น R2 ให้แอปดึง
-- `docs/` — คำสั่งสำหรับ AI โค้ช ใบสั่งงานสร้างแอป และโปรโตคอลซิงก์สองทาง (`sync-protocol.md`)
+- `docs/` — คำสั่งสำหรับ AI โค้ช ใบสั่งงานสร้างแอป โปรโตคอลซิงก์สองทาง (`sync-protocol.md`) และคู่มือแก้/อัปเดตผ่านคลาวด์ (`CLOUD-WORKFLOW.md`)
 - `diagnostic/` — ผลและบทวิเคราะห์ชุดวัดระดับเริ่มต้น
 - `weekly-plan/` — แผนรายสัปดาห์หลังปรับตามผล Diagnostic
 - `error-log/` — บันทึกจุดผิดและผลการทวนซ้ำ
@@ -125,6 +125,13 @@ keytool -genkeypair -v -storetype PKCS12 `
 หมายเหตุการทำงานของ CI (`.github/workflows/release-apk.yml`):
 - หากติดแท็ก `v*` โดยยังไม่ได้ตั้งค่า keystore secrets workflow จะ **หยุดและแจ้ง error ทันที** เพื่อกันการปล่อย APK ที่เซ็นด้วยคีย์ชั่วคราว
 - หากกดรันเอง (`workflow_dispatch`) โดยยังไม่มี keystore secrets workflow จะสร้าง APK แบบ `ephemeral-debug-ci-test` เพื่อตรวจว่า build ผ่านเท่านั้น และจะ **ข้ามการอัปขึ้น R2 และข้ามการสร้าง GitHub Release อัตโนมัติ**
+
+## แก้ไขและอัปเดตผ่านคลาวด์ 100% (ไม่ต้องผ่านคอมพิวเตอร์)
+
+ดูขั้นตอนเต็มใน `docs/CLOUD-WORKFLOW.md`
+
+- **แก้เนื้อหาการเรียนผ่านคลาวด์ (`content-pack.json`):** แก้ไขและเพิ่ม `packVersion` บน GitHub Web / มือถือ / ให้ Muse commit ลง `main` → workflow `sync-content-pack.yml` จะตรวจสคีมาและอัปขึ้น R2 อัตโนมัติ (เมื่อใส่ `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` ใน GitHub Secrets)
+- **แก้โค้ดแอปและปล่อย APK เวอร์ชันใหม่ผ่านคลาวด์:** แก้โค้ดบน GitHub Web (`github.dev`) / AI บนคลาวด์ แล้วเพิ่ม `expo.version` + `expo.android.versionCode` ใน `app.json` (CI ซิงก์เข้า `android/app/build.gradle` ให้อัตโนมัติ) แล้ว commit ลง `main` หรือกด **Run workflow** ในแท็บ Actions → GitHub Actions จะรันเทสต์ เซ็น APK ด้วย Release Keystore ถาวรใน GitHub Secrets ออก GitHub Release และอัปขึ้น R2 อัตโนมัติ
 
 ## คำสั่งพัฒนา ตรวจงาน และปล่อยอัปเดต R2 (`scripts/release-r2.mjs`)
 

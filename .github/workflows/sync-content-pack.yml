@@ -1,0 +1,98 @@
+name: Sync Content Pack to R2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "content-pack.json"
+  workflow_dispatch:
+    inputs:
+      upload_r2:
+        description: "Upload content-pack.json to Cloudflare R2 (requires CLOUDFLARE_API_TOKEN secret)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-content-pack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-content-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Validate content-pack.json schema and sync tests
+        id: meta
+        run: |
+          node --experimental-strip-types --test src/data/content.test.ts src/sync/sync.test.ts
+          SCHEMA_VER=$(node -p "require('./content-pack.json').schemaVersion")
+          PACK_VER=$(node -p "require('./content-pack.json').packVersion")
+          UPDATED_AT=$(node -p "require('./content-pack.json').updatedAt")
+          echo "schema_version=${SCHEMA_VER}" >> "$GITHUB_OUTPUT"
+          echo "pack_version=${PACK_VER}" >> "$GITHUB_OUTPUT"
+          echo "updated_at=${UPDATED_AT}" >> "$GITHUB_OUTPUT"
+          echo "Validated content-pack.json: schemaVersion=${SCHEMA_VER}, packVersion=${PACK_VER}, updatedAt=${UPDATED_AT}"
+
+      - name: Sync content-pack.json to Cloudflare R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_UPLOAD_R2: ${{ inputs.upload_r2 }}
+        run: |
+          WANT_UPLOAD="true"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_UPLOAD_R2" = "false" ]; then
+            WANT_UPLOAD="false"
+          fi
+
+          if [ "$WANT_UPLOAD" = "true" ] && [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            node scripts/release-r2.mjs --content-pack-only ./content-pack.json --upload
+            UPLOAD_STATUS="uploaded-to-r2"
+          else
+            node scripts/release-r2.mjs --content-pack-only ./content-pack.json
+            if [ "$WANT_UPLOAD" != "true" ]; then
+              UPLOAD_STATUS="dry-run-requested"
+            else
+              UPLOAD_STATUS="validated-only-missing-cloudflare-secret"
+            fi
+          fi
+
+          {
+            echo "## Content Pack Cloud Sync Summary"
+            echo ""
+            echo "| รายการ | ค่า |"
+            echo "| --- | --- |"
+            echo "| schemaVersion | \`${{ steps.meta.outputs.schema_version }}\` |"
+            echo "| packVersion | \`${{ steps.meta.outputs.pack_version }}\` |"
+            echo "| updatedAt | \`${{ steps.meta.outputs.updated_at }}\` |"
+            echo "| R2 Sync Status | \`${UPLOAD_STATUS}\` |"
+            if [ "$UPLOAD_STATUS" = "validated-only-missing-cloudflare-secret" ]; then
+              echo ""
+              echo "> หมายเหตุ: เพิ่ม \`CLOUDFLARE_API_TOKEN\` และ \`CLOUDFLARE_ACCOUNT_ID\` ใน GitHub Secrets เพื่อให้อัปขึ้น \`https://updates.krusabai.com/english-practice/content-pack.json\` อัตโนมัติทุกครั้งที่แก้ไฟล์นี้บนคลาวด์"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload validated content-pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-pack-v${{ steps.meta.outputs.pack_version }}
+          path: content-pack.json
+          retention-days: 30
