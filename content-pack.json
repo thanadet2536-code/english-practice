@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "packVersion": 1,
-  "updatedAt": "2026-12-30T18:45:00+07:00",
+  "packVersion": 2,
+  "updatedAt": "2026-12-30T19:21:00+07:00",
   "coachMessage": "เริ่มจากทำชุด Diagnostic แบบจับเวลาจริงก่อน แล้วส่งผลคะแนน พาร์ตที่ตึงมือ เป้าหมายคะแนน และเวลาว่างจริงต่อวันกลับมาให้ Muse ทางแชท จะปรับแผน 8 สัปดาห์ให้เข้ากับตัวคุณทันที",
   "ironRules": [
     "ตรวจ 1 ต่อ 1: ทำข้อสอบ 1 ชั่วโมง ต้องตรวจละเอียดอย่างน้อย 1 ชั่วโมง",
@@ -76,7 +76,12 @@
       "id": "pack-q-01",
       "part": "part5",
       "prompt": "To avoid billing delays, vendors should attach a signed delivery receipt _____ every electronic invoice.",
-      "choices": ["to", "at", "between", "among"],
+      "choices": [
+        "to",
+        "at",
+        "between",
+        "among"
+      ],
       "answerIndex": 0,
       "explanationTh": "กริยา attach ใช้คู่กับบุพบท to ในโครงสร้าง attach A to B แปลว่าแนบ A ไปกับ B",
       "ruleToRememberTh": "attach [document A] to [document B / e-mail] ใช้บุพบท to เสมอ",
@@ -107,8 +112,7 @@
     {
       "id": "pack-scenario-01",
       "titleTh": "แจ้งปัญหาเทคนิคกับฝ่ายไอที (Reporting an IT Issue)",
-      "contextTh":
-        "แล็ปท็อปที่ทำงานของคุณเชื่อมต่อเครือข่าย VPN ไม่ได้ก่อนการประชุมกับลูกค้า คุณโทรหาฝ่าย IT Helpdesk เพื่อขอความช่วยเหลือเร่งด่วน",
+      "contextTh": "แล็ปท็อปที่ทำงานของคุณเชื่อมต่อเครือข่าย VPN ไม่ได้ก่อนการประชุมกับลูกค้า คุณโทรหาฝ่าย IT Helpdesk เพื่อขอความช่วยเหลือเร่งด่วน",
       "category": "work",
       "turns": [
         {
@@ -118,7 +122,11 @@
           "hintTh": "แจ้งอาการปัญหาให้ชัด (cannot connect to VPN) และบอกว่าเห็นข้อความ error อะไร",
           "sampleAnswerEn": "Hi Somchai, I cannot connect to the company VPN on my laptop, and it keeps showing an authentication error.",
           "sampleAnswerTh": "สวัสดีครับคุณสมชาย ผมเชื่อมต่อ VPN บริษัทบนแล็ปท็อปไม่ได้ และมันขึ้นข้อความยืนยันตัวตนผิดพลาดตลอดครับ",
-          "keyPhrases": ["connect", "VPN", "error"],
+          "keyPhrases": [
+            "connect",
+            "VPN",
+            "error"
+          ],
           "timeLimitSec": 25
         },
         {
@@ -128,7 +136,11 @@
           "hintTh": "ตอบว่ารีสตาร์ตแล้ว และบอกความเร่งด่วนเพราะมีประชุมลูกค้าเร็ว ๆ นี้",
           "sampleAnswerEn": "Yes, I already restarted my laptop once. It is quite urgent because I have a client meeting in thirty minutes.",
           "sampleAnswerTh": "ใช่ครับ ผมลองรีสตาร์ตเครื่องไปรอบหนึ่งแล้ว ค่อนข้างด่วนครับเพราะผมมีประชุมกับลูกค้าในอีก 30 นาที",
-          "keyPhrases": ["restarted", "urgent", "client meeting"],
+          "keyPhrases": [
+            "restarted",
+            "urgent",
+            "client meeting"
+          ],
           "timeLimitSec": 25
         },
         {
@@ -138,7 +150,11 @@
           "hintTh": "ยืนยันว่าเชื่อมต่อได้แล้วและขอบคุณที่ช่วยแก้ไขให้อย่างรวดเร็ว",
           "sampleAnswerEn": "It connected right away! Thank you so much for resolving this so quickly before my call.",
           "sampleAnswerTh": "เชื่อมต่อได้ทันทีเลยครับ! ขอบคุณมากที่ช่วยแก้ไขให้อย่างรวดเร็วทันก่อนประชุมครับ",
-          "keyPhrases": ["connected", "thank you", "quickly"],
+          "keyPhrases": [
+            "connected",
+            "thank you",
+            "quickly"
+          ],
           "timeLimitSec": 20
         }
       ]
